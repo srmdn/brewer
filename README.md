@@ -21,19 +21,9 @@ Setiap resep katalog menyimpan `provenance`: `kind` (jenis resep), `creator` (pe
 
 Periksa struktur dataset dengan `node scripts/validate-recipes.js`. Validasi ini tidak membuktikan asal-usul, rasa, atau ketepatan sebuah resep; hal-hal tersebut tetap memerlukan kurasi manusia.
 
-## Menjalankan secara lokal
-
-Jalankan server HTTP dari direktori proyek:
-
-```sh
-python3 -m http.server 8080
-```
-
-Buka `http://localhost:8080/`. Tidak perlu proses build atau instalasi paket. Halaman memuat CSS, JavaScript, dan katalog resep dari berkas lokal proyek.
-
 ## GitHub Pages
 
-Situs Brewer tersedia di [GitHub Pages](https://srmdn.github.io/brewer/) dan diterbitkan dari root branch `main`. Pertahankan path aset dan data relatif agar berfungsi pada path `/brewer/`. Workflow validasi resep memeriksa dataset ketika file terkait berubah; workflow tersebut terpisah dari proses penerbitan Pages.
+Situs Brewer tersedia di [GitHub Pages](https://srmdn.github.io/brewer/).
 
 ## Lisensi
 
