@@ -9,10 +9,12 @@ const COST_KEY = "brewer_costs_v1";
 
 const state = {
   recipes: [],
+  catalogRecipes: [],
   activeCategory: "all",
   activeRecipe: null,
   baseCoffeeGrams: 1,
   currentCoffeeGrams: 1,
+  sweetenerFactor: 1,
   sharedRecipeCandidate: null,
   wakeLock: null,
   timerInterval: null,
@@ -53,6 +55,16 @@ const FALLBACK_RECIPES = [
 function encodeRecipeToParam(recipe) {
   const json = JSON.stringify(recipe);
   return btoa(encodeURIComponent(json));
+}
+
+function buildRecipeShareURL(recipe, origin, pathname) {
+  const shareUrl = new URL(pathname, origin);
+  if (state.catalogRecipes.includes(recipe)) {
+    shareUrl.searchParams.set("recipe", recipe.id);
+  } else {
+    shareUrl.searchParams.set("r", encodeRecipeToParam(recipe));
+  }
+  return shareUrl.href;
 }
 
 function decodeRecipeFromParam(encoded) {
@@ -117,16 +129,19 @@ function saveLocalRecipes(list) {
 
 async function loadAllRecipes() {
   let builtIn = [];
+  let catalogAvailable = false;
   try {
     const res = await fetch("./data/recipes.json", { cache: "no-cache" });
     if (!res.ok) throw new Error("Failed to load recipes.json");
     builtIn = await res.json();
+    catalogAvailable = true;
   } catch {
     builtIn = FALLBACK_RECIPES;
   }
 
   const local = getLocalRecipes();
   state.recipes = [...local, ...builtIn];
+  state.catalogRecipes = catalogAvailable ? builtIn : [];
 
   const params = new URLSearchParams(window.location.search);
   const sharedParam = params.get("r");
@@ -141,6 +156,21 @@ async function loadAllRecipes() {
       showRecipe();
       return;
     }
+  }
+
+  if (!sharedParam && params.has("recipe")) {
+    const catalogRecipe = state.catalogRecipes.find((recipe) => recipe.id === params.get("recipe"));
+    if (catalogRecipe) {
+      selectRecipe(catalogRecipe);
+      renderRecipeGrid();
+      showRecipe();
+      return;
+    }
+    const linkError = document.getElementById("linkError");
+    linkError.textContent = catalogAvailable
+      ? "Resep dari tautan tidak ditemukan di katalog."
+      : "Katalog tidak dapat dimuat. Coba muat ulang untuk membuka resep dari tautan.";
+    linkError.classList.remove("hidden");
   }
 
   if (state.recipes.length > 0) {
@@ -223,6 +253,9 @@ function selectRecipe(recipe) {
   const coffeeItem = recipe.ingredients.find((i) => i.role === "coffee") || recipe.ingredients[0];
   state.baseCoffeeGrams = Number(coffeeItem.amount_g) || 1;
   state.currentCoffeeGrams = state.baseCoffeeGrams;
+  state.sweetenerFactor = 1;
+  document.getElementById("sweetenerControl").classList.toggle("hidden", !recipe.ingredients.some((item) => item.role === "sweetener"));
+  document.querySelectorAll(".sweet-btn").forEach((button) => setPressed(button, Number(button.dataset.sweet) === 100));
 
   const categoryLabel = CATEGORY_LABELS[recipe.category] || recipe.category;
   document.getElementById("activeCategoryBadge").textContent = recipe.isLocal
@@ -280,6 +313,10 @@ function renderProvenance(recipe) {
   });
 }
 
+function scaledIngredientAmount(ingredient, scale) {
+  return ingredient.amount_g * scale * (ingredient.role === "sweetener" ? state.sweetenerFactor : 1);
+}
+
 function renderCalculation() {
   const recipe = state.activeRecipe;
   if (!recipe) return;
@@ -294,7 +331,7 @@ function renderCalculation() {
   let totalAll = 0;
 
   recipe.ingredients.forEach((ing) => {
-    const scaledAmount = ing.amount_g * scale;
+    const scaledAmount = scaledIngredientAmount(ing, scale);
     totalAll += scaledAmount;
 
     if (["liquid", "ice", "mixer"].includes(ing.role)) {
@@ -430,17 +467,17 @@ function updateCostResult() {
   let missing = 0;
   let ingredientsTotal = 0;
   document.querySelectorAll(".cost-row").forEach((row, index) => {
-    const amount = recipe.ingredients[index].amount_g * scale;
+    const amount = scaledIngredientAmount(recipe.ingredients[index], scale);
     row.querySelector(".cost-quantity").textContent = `Dipakai: ${formatGrams(amount)} g`;
     const priceInput = row.querySelector('[data-field="price"]');
     const sizeInput = row.querySelector('[data-field="size"]');
     const price = Number(priceInput.value);
     const size = Number(sizeInput.value);
     const valid = priceInput.value !== "" && sizeInput.value !== "" && Number.isFinite(price) && price >= 0 && Number.isFinite(size) && size > 0;
-    const cost = valid ? price / size * amount : NaN;
+    const cost = amount === 0 ? 0 : valid ? price / size * amount : NaN;
     if (Number.isFinite(cost)) ingredientsTotal += cost;
     else missing++;
-    row.querySelector(".cost-line-result").textContent = Number.isFinite(cost) ? `Biaya bahan: ${currency(cost)}` : "Isi harga dan berat kemasan (lebih dari 0 g).";
+    row.querySelector(".cost-line-result").textContent = amount === 0 ? "Tidak digunakan · Rp0" : Number.isFinite(cost) ? `Biaya bahan: ${currency(cost)}` : "Isi harga dan berat kemasan (lebih dari 0 g).";
   });
   const servingsInput = document.getElementById("costServings");
   const packagingInput = document.getElementById("costPackaging");
@@ -486,14 +523,15 @@ function updateCostResult() {
 function renderScaledStepAmounts(recipe, scale) {
   const list = document.getElementById("stepsScaledAmounts");
   const notice = document.getElementById("stepsScaleNotice");
-  const changed = Math.abs(scale - 1) > 1e-9;
+  const changed = Math.abs(scale - 1) > 1e-9 || (state.sweetenerFactor !== 1 && recipe.ingredients.some((item) => item.role === "sweetener"));
   list.replaceChildren();
   list.classList.toggle("hidden", !changed);
   if (!changed) {
     notice.textContent = "Angka dalam langkah mengikuti resep asli.";
     return;
   }
-  notice.textContent = "Langkah di bawah masih memakai angka resep asli. Gunakan takaran yang disesuaikan berikut; waktu dan suhu tetap mengikuti resep asli.";
+  notice.textContent = "Langkah di bawah masih memakai angka resep asli. Gunakan takaran yang disesuaikan berikut; waktu dan suhu tetap mengikuti resep asli." +
+    (state.sweetenerFactor === 0 && recipe.ingredients.some((item) => item.role === "sweetener") ? " Jika tanpa pemanis, lewati langkah khusus pemanis sesuai kebutuhan; bahan lainnya tidak berubah." : "");
   const heading = document.createElement("strong");
   heading.textContent = "Takaran yang disesuaikan";
   const items = document.createElement("ul");
@@ -504,7 +542,7 @@ function renderScaledStepAmounts(recipe, scale) {
     const name = document.createElement("span");
     const amount = document.createElement("strong");
     name.textContent = item.name;
-    amount.textContent = `${formatGrams(item.amount_g * scale)} g`;
+    amount.textContent = `${formatGrams(scaledIngredientAmount(item, scale))} g`;
     row.append(name, amount);
     items.appendChild(row);
   });
@@ -881,10 +919,17 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  document.querySelectorAll(".sweet-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.sweetenerFactor = Number(btn.dataset.sweet) / 100;
+      document.querySelectorAll(".sweet-btn").forEach((button) => setPressed(button, button === btn));
+      if (document.getElementById("coffeeDoseInput").getAttribute("aria-invalid") !== "true") renderCalculation();
+    });
+  });
+
   document.getElementById("shareUrlBtn").addEventListener("click", async () => {
     if (!state.activeRecipe) return;
-    const encoded = encodeRecipeToParam(state.activeRecipe);
-    const shareUrl = `${window.location.origin}${window.location.pathname}?r=${encodeURIComponent(encoded)}`;
+    const shareUrl = buildRecipeShareURL(state.activeRecipe, window.location.origin, window.location.pathname);
     try {
       await navigator.clipboard.writeText(shareUrl);
       showToast("Link resep berhasil disalin ke clipboard");

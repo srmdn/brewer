@@ -294,5 +294,167 @@
       ]
     },
     "target_yield_g": 36
+  },
+  {
+    "id": "counter-culture-v60-30-500",
+    "name": "V60 Counter Culture (30 : 500)",
+    "category": "beans",
+    "description": "Panduan V60 Counter Culture Coffee: gilingan medium-halus, target seduh sekitar 3:30–4:00.",
+    "temp_c": 93,
+    "ingredients": [
+      {
+        "name": "Biji kopi (medium-halus)",
+        "amount_g": 30,
+        "role": "coffee"
+      },
+      {
+        "name": "Air seduh",
+        "amount_g": 500,
+        "role": "liquid"
+      }
+    ],
+    "steps": [
+      "Panaskan air hingga sekitar 93°C (200°F). Bilas filter V60 dengan air panas, lalu buang air bilasan.",
+      "Giling 30 g kopi medium-halus, masukkan ke filter dan ratakan.",
+      "Mulai timer dan tuang 60 g air hingga kopi basah merata.",
+      "Pada 0:30, tuang melingkar sampai timbangan menunjukkan 200 g.",
+      "Pada sekitar 1:00, lanjutkan hingga 300 g; kemudian ulangi setiap 30 detik hingga total 500 g.",
+      "Biarkan menetes sampai selesai, sekitar 3:30–4:00."
+    ],
+    "provenance": {
+      "kind": "adaptation",
+      "creator": "Counter Culture Coffee / Sandra Walimaki",
+      "origin": "Diadaptasi dari panduan Quick + Easy Hario V60. Suhu 200°F dibulatkan menjadi 93°C; total air mengacu pada 500 g pada langkah sumber.",
+      "verification": "not_recorded",
+      "references": [
+        {
+          "title": "Counter Culture Coffee — Quick + Easy Hario V60",
+          "url": "https://counterculturecoffee.com/pages/quick-easy-v60",
+          "relationship": "Sumber resep dan langkah; ditulis ulang dalam bahasa Indonesia."
+        }
+      ]
+    }
+  },
+  {
+    "id": "counter-culture-french-press-45-800",
+    "name": "French Press Counter Culture (45 : 800)",
+    "category": "beans",
+    "description": "Seduhan rendam dengan gilingan medium-kasar dan waktu 6 menit; sumber menyajikan untuk dua gelas.",
+    "temp_c": 96,
+    "ingredients": [
+      {
+        "name": "Biji kopi (medium-kasar)",
+        "amount_g": 45,
+        "role": "coffee"
+      },
+      {
+        "name": "Air seduh",
+        "amount_g": 800,
+        "role": "liquid"
+      }
+    ],
+    "steps": [
+      "Panaskan air hingga sekitar 96°C (205°F). Giling 45 g kopi medium-kasar dan masukkan ke French press.",
+      "Mulai timer dan tuangkan 800 g air panas ke kopi.",
+      "Pada 0:30, aduk dan pasang tutup French press.",
+      "Pada 6:00, tekan plunger perlahan hingga ke bawah, lalu tuang."
+    ],
+    "provenance": {
+      "kind": "adaptation",
+      "creator": "Counter Culture Coffee",
+      "origin": "Diadaptasi dari panduan Quick + Easy French Press; suhu 205°F dibulatkan menjadi 96°C.",
+      "verification": "not_recorded",
+      "references": [
+        {
+          "title": "Counter Culture Coffee — Quick + Easy French Press",
+          "url": "https://counterculturecoffee.com/pages/quick-easy-french-press",
+          "relationship": "Sumber resep dan langkah; ditulis ulang dalam bahasa Indonesia."
+        }
+      ]
+    }
+  },
+  {
+    "id": "counter-culture-kalita-30-500",
+    "name": "Kalita Wave Counter Culture (30 : 500)",
+    "category": "beans",
+    "description": "Pour-over Kalita Wave dengan gilingan medium; target menetes selesai sekitar 3:30–4:00.",
+    "temp_c": 93,
+    "ingredients": [
+      {
+        "name": "Biji kopi (medium)",
+        "amount_g": 30,
+        "role": "coffee"
+      },
+      {
+        "name": "Air seduh",
+        "amount_g": 500,
+        "role": "liquid"
+      }
+    ],
+    "steps": [
+      "Panaskan air hingga sekitar 93°C (200°F), bilas filter Kalita Wave dan buang air bilasannya.",
+      "Giling 30 g kopi medium, masukkan ke filter dan ratakan.",
+      "Mulai timer dan tuang 60 g air untuk membasahi seluruh kopi.",
+      "Pada 0:30, tuang melingkar sampai timbangan menunjukkan 200 g.",
+      "Pada sekitar 1:00, tuang sampai 300 g; lanjutkan tiap sekitar 30 detik atau saat air turun sekitar 1 cm hingga total 500 g.",
+      "Tunggu aliran selesai, sekitar 3:30–4:00."
+    ],
+    "provenance": {
+      "kind": "adaptation",
+      "creator": "Counter Culture Coffee / Joe Capatosto",
+      "origin": "Diadaptasi dari panduan Quick + Easy Pour Over untuk Kalita Wave; suhu 200°F dibulatkan menjadi 93°C.",
+      "verification": "not_recorded",
+      "references": [
+        {
+          "title": "Counter Culture Coffee — Quick + Easy Pour Over",
+          "url": "https://counterculturecoffee.com/pages/quick-easy-pour-over",
+          "relationship": "Sumber resep dan langkah; ditulis ulang dalam bahasa Indonesia."
+        }
+      ]
+    }
+  },
+  {
+    "id": "counter-culture-flash-brew-30-335",
+    "name": "Flash Brew Counter Culture (30 : 335 + es)",
+    "category": "beans",
+    "description": "Kopi seduh panas langsung di atas es. Es tambahan saat penyajian bersifat opsional dan tidak termasuk takaran.",
+    "temp_c": 93,
+    "ingredients": [
+      {
+        "name": "Biji kopi (medium-halus)",
+        "amount_g": 30,
+        "role": "coffee"
+      },
+      {
+        "name": "Air seduh",
+        "amount_g": 335,
+        "role": "liquid"
+      },
+      {
+        "name": "Es dalam server",
+        "amount_g": 165,
+        "role": "ice"
+      }
+    ],
+    "steps": [
+      "Panaskan air hingga sekitar 93°C (200°F), bilas filter dan buang air bilasannya. Giling 30 g kopi medium-halus.",
+      "Masukkan 165 g es ke server, pasang dripper, lalu masukkan kopi ke filter.",
+      "Mulai timer dan tuang 30 g air hingga kopi basah.",
+      "Pada 0:30 tuang melingkar hingga total 100 g air; sekitar 1:00 lanjutkan hingga 200 g.",
+      "Ulangi setiap sekitar 30 detik atau saat air turun 1 cm hingga total 335 g air. Sajikan; tambahkan es lagi jika diinginkan."
+    ],
+    "provenance": {
+      "kind": "adaptation",
+      "creator": "Counter Culture Coffee",
+      "origin": "Diadaptasi dari panduan Flash Brew; suhu 200°F dibulatkan menjadi 93°C. Es tambahan untuk penyajian di sumber tidak ditentukan beratnya dan tidak dihitung dalam bahan.",
+      "verification": "not_recorded",
+      "references": [
+        {
+          "title": "Counter Culture Coffee — Flash Brew",
+          "url": "https://counterculturecoffee.com/pages/flash-brew",
+          "relationship": "Sumber resep dan langkah; ditulis ulang dalam bahasa Indonesia."
+        }
+      ]
+    }
   }
 ]

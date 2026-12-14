@@ -88,6 +88,10 @@ button, a, input, select, textarea, summary { -webkit-tap-highlight-color: trans
 .dose-control input { width: 75px; min-height: 30px; border: 0; background: transparent; color: var(--ink); font-size: 1.15rem; font-weight: 650; }
 .unit-tag { font-size: .85rem; color: var(--muted); }
 .multiplier-buttons { gap: 4px; }
+.scaler-note { margin: 6px 0 14px; color:var(--muted); font-size:.82rem; }
+.sweetener-control { padding:12px 0 4px; }
+.sweetener-buttons { display:flex; flex-wrap:wrap; gap:5px; }
+.sweet-btn.active { background:var(--green); color:var(--green-ink); border-color:var(--green); }
 .mult-btn { min-height: 39px; }
 .table-wrap { overflow-x: auto; }
 .ing-table { border-collapse: collapse; width: 100%; font-size: .92rem; }
