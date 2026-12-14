@@ -5,6 +5,7 @@ const GITHUB_CONFIG = {
 
 const STORAGE_KEY = "brewer_custom_recipes_v1";
 const THEME_KEY = "brewer_theme";
+const COST_KEY = "brewer_costs_v1";
 
 const state = {
   recipes: [],
@@ -249,6 +250,7 @@ function selectRecipe(recipe) {
   const delBtn = document.getElementById("deleteLocalBtn");
   delBtn.classList.toggle("hidden", !recipe.isLocal);
 
+  renderCostInputs(recipe);
   renderCalculation();
   renderSteps();
 }
@@ -325,6 +327,7 @@ function renderCalculation() {
   const sweetPct = totalAll > 0 ? (totalSweetener / totalAll) * 100 : 0;
   const sweetLabel = `${sweetPct.toFixed(1)}%`;
   document.getElementById("sweetnessDisplay").textContent = sweetLabel;
+  updateCostResult();
 }
 
 function setDoseValidity(valid) {
@@ -335,7 +338,149 @@ function setDoseValidity(valid) {
   if (!valid) {
     document.getElementById("stepsScaledAmounts").classList.add("hidden");
     document.getElementById("stepsScaleNotice").textContent = "Masukkan takaran kopi yang valid untuk melihat hasil skala. Langkah di bawah memakai resep asli.";
+    document.getElementById("costResult").textContent = "Masukkan takaran kopi yang valid untuk menghitung biaya.";
+    document.querySelectorAll(".cost-quantity, .cost-line-result").forEach((line) => { line.textContent = ""; });
   }
+}
+
+function loadCostData() {
+  try {
+    const data = JSON.parse(localStorage.getItem(COST_KEY) || "{}");
+    return data && typeof data === "object" && !Array.isArray(data) ? data : {};
+  } catch { return {}; }
+}
+
+function costRecipeKey(recipe) {
+  // Match the saved prices to the exact ingredient list, not just a recipe ID.
+  return JSON.stringify([recipe.id, recipe.ingredients.map((item) => item.name)]);
+}
+
+function renderCostInputs(recipe) {
+  const saved = loadCostData()[costRecipeKey(recipe)] || {};
+  const container = document.getElementById("costIngredients");
+  container.replaceChildren();
+  recipe.ingredients.forEach((ingredient, index) => {
+    const row = document.createElement("fieldset");
+    row.className = "cost-row";
+    const name = document.createElement("legend");
+    name.textContent = ingredient.name;
+    const quantity = document.createElement("p");
+    quantity.className = "cost-quantity";
+    row.append(name, quantity);
+    [["price", "Harga kemasan (Rp)"], ["size", "Isi kemasan (g)"]].forEach(([field, labelText]) => {
+      const label = document.createElement("label");
+      label.textContent = labelText;
+      const input = document.createElement("input");
+      input.type = "number";
+      input.min = "0";
+      input.step = "any";
+      input.inputMode = "decimal";
+      input.placeholder = "Isi di sini";
+      input.dataset.index = index;
+      input.dataset.field = field;
+      input.setAttribute("aria-label", `${labelText} — ${ingredient.name}`);
+      input.value = saved.ingredients?.[index]?.[field] ?? "";
+      label.appendChild(input);
+      row.appendChild(label);
+    });
+    const result = document.createElement("p");
+    result.className = "cost-line-result";
+    row.appendChild(result);
+    container.appendChild(row);
+  });
+  [["costServings", "servings", "1"], ["costPackaging", "packaging", "0"],
+    ["costExtra", "extra", "0"], ["costMargin", "margin", ""]].forEach(([id, key, fallback]) => {
+    document.getElementById(id).value = saved[key] ?? fallback;
+  });
+  document.getElementById("costStorageStatus").textContent = "";
+}
+
+function saveCostInputs() {
+  if (!state.activeRecipe) return;
+  const data = loadCostData();
+  const ingredients = Array.from(document.querySelectorAll(".cost-row"), (row) => ({
+    price: row.querySelector('[data-field="price"]').value,
+    size: row.querySelector('[data-field="size"]').value
+  }));
+  data[costRecipeKey(state.activeRecipe)] = {
+    ingredients,
+    servings: document.getElementById("costServings").value,
+    packaging: document.getElementById("costPackaging").value,
+    extra: document.getElementById("costExtra").value,
+    margin: document.getElementById("costMargin").value
+  };
+  try {
+    localStorage.setItem(COST_KEY, JSON.stringify(data));
+    document.getElementById("costStorageStatus").textContent = "Tersimpan di browser ini.";
+  } catch {
+    document.getElementById("costStorageStatus").textContent = "Harga tidak dapat disimpan di browser ini. Data akan hilang saat halaman ditutup.";
+  }
+}
+
+function updateCostResult() {
+  const recipe = state.activeRecipe;
+  if (!recipe) return;
+  const output = document.getElementById("costResult");
+  if (document.getElementById("coffeeDoseInput").getAttribute("aria-invalid") === "true") {
+    output.textContent = "Masukkan takaran kopi yang valid untuk menghitung biaya.";
+    return;
+  }
+  const scale = state.currentCoffeeGrams / state.baseCoffeeGrams;
+  const currency = (amount) => `Rp${new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 }).format(amount)}`;
+  let missing = 0;
+  let ingredientsTotal = 0;
+  document.querySelectorAll(".cost-row").forEach((row, index) => {
+    const amount = recipe.ingredients[index].amount_g * scale;
+    row.querySelector(".cost-quantity").textContent = `Dipakai: ${formatGrams(amount)} g`;
+    const priceInput = row.querySelector('[data-field="price"]');
+    const sizeInput = row.querySelector('[data-field="size"]');
+    const price = Number(priceInput.value);
+    const size = Number(sizeInput.value);
+    const valid = priceInput.value !== "" && sizeInput.value !== "" && Number.isFinite(price) && price >= 0 && Number.isFinite(size) && size > 0;
+    const cost = valid ? price / size * amount : NaN;
+    if (Number.isFinite(cost)) ingredientsTotal += cost;
+    else missing++;
+    row.querySelector(".cost-line-result").textContent = Number.isFinite(cost) ? `Biaya bahan: ${currency(cost)}` : "Isi harga dan berat kemasan (lebih dari 0 g).";
+  });
+  const servingsInput = document.getElementById("costServings");
+  const packagingInput = document.getElementById("costPackaging");
+  const extraInput = document.getElementById("costExtra");
+  const marginInput = document.getElementById("costMargin");
+  const servings = Number(servingsInput.value), packaging = Number(packagingInput.value), extra = Number(extraInput.value), margin = Number(marginInput.value);
+  if (missing) {
+    output.textContent = `Belum lengkap: isi harga dan ukuran kemasan untuk ${missing} bahan. Isi harga 0 jika bahan memang gratis.`;
+    return;
+  }
+  if (!servingsInput.value || !Number.isSafeInteger(servings) || servings < 1 || !packagingInput.value || !Number.isFinite(packaging) || packaging < 0 || !extraInput.value || !Number.isFinite(extra) || extra < 0) {
+    output.textContent = "Isi jumlah gelas dengan bilangan bulat minimal 1, serta biaya kemasan dan tambahan dengan angka 0 atau lebih.";
+    return;
+  }
+  if (marginInput.value !== "" && (!Number.isFinite(margin) || margin < 0 || margin >= 100)) {
+    output.textContent = "Target margin harus antara 0 dan kurang dari 100%.";
+    return;
+  }
+  const total = ingredientsTotal + packaging * servings + extra;
+  const perServing = total / servings;
+  const sellingPrice = marginInput.value === "" ? null : perServing / (1 - margin / 100);
+  if (!Number.isFinite(total) || (sellingPrice !== null && !Number.isFinite(sellingPrice))) {
+    output.textContent = "Angka terlalu besar untuk dihitung. Periksa kembali masukan Anda.";
+    return;
+  }
+  output.replaceChildren();
+  const rows = [["Biaya bahan per resep", currency(ingredientsTotal)], ["Total biaya per resep", currency(total)], ["Biaya per gelas", currency(perServing)]];
+  if (sellingPrice !== null) rows.push(["Perkiraan harga jual per gelas", currency(sellingPrice)]);
+  rows.forEach(([label, value]) => {
+    const row = document.createElement("div");
+    const title = document.createElement("span");
+    const amount = document.createElement("strong");
+    title.textContent = label;
+    amount.textContent = value;
+    row.append(title, amount);
+    output.appendChild(row);
+  });
+  const note = document.createElement("p");
+  note.textContent = "Hasil dibulatkan ke rupiah terdekat; perhitungan memakai nilai sebelum pembulatan.";
+  output.appendChild(note);
 }
 
 function renderScaledStepAmounts(recipe, scale) {
@@ -671,6 +816,23 @@ function initTheme() {
 document.addEventListener("DOMContentLoaded", () => {
   initTheme();
   initModal();
+  document.getElementById("costPanel").addEventListener("input", () => {
+    saveCostInputs();
+    updateCostResult();
+  });
+  document.getElementById("clearCost").addEventListener("click", () => {
+    if (!state.activeRecipe) return;
+    const data = loadCostData();
+    delete data[costRecipeKey(state.activeRecipe)];
+    try {
+      localStorage.setItem(COST_KEY, JSON.stringify(data));
+      renderCostInputs(state.activeRecipe);
+      updateCostResult();
+      document.getElementById("costStorageStatus").textContent = "Data biaya resep ini dihapus.";
+    } catch {
+      document.getElementById("costStorageStatus").textContent = "Data biaya tidak dapat dihapus dari browser ini.";
+    }
+  });
   document.body.dataset.view = "catalog";
   loadAllRecipes();
 

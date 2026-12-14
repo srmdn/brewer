@@ -139,6 +139,27 @@ button, a, input, select, textarea, summary { -webkit-tap-highlight-color: trans
   .ing-row .ing-name { grid-column: 1 / -1; }
 }
 
+/* Estimasi biaya memakai satuan dan skala resep. */
+.cost-panel { border-top:2px solid var(--green); margin-top:30px; padding-top:16px; }
+.cost-panel > summary { font:700 clamp(1.35rem,2vw,1.8rem)/1.2 var(--serif); color:var(--green); padding:6px 0; }
+.cost-intro { margin-top:14px; }
+.cost-note, .cost-quantity, .cost-line-result, .cost-optional { color:var(--muted); font-size:.84rem; }
+.cost-note { margin-top:12px; }
+.cost-ingredients { margin-top:16px; }
+.cost-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 12px; border:0; border-top:1px solid var(--line); margin:0; padding:14px 0; min-width:0; }
+.cost-row legend { font-weight:700; padding:0 8px 0 0; overflow-wrap:anywhere; }
+.cost-quantity, .cost-line-result { grid-column:1 / -1; }
+.cost-row label, .cost-options label { display:grid; gap:5px; font-size:.85rem; font-weight:600; }
+.cost-row input, .cost-options input { width:100%; min-width:0; min-height:44px; padding:8px 10px; border:1px solid var(--line); border-radius:5px; background:var(--surface); color:var(--ink); }
+.cost-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 12px; padding:18px 0; border-top:1px solid var(--line); }
+.cost-optional { font-weight:400; }
+.cost-result { background:var(--tint); padding:16px; line-height:1.5; }
+.cost-result div { display:flex; justify-content:space-between; gap:12px; padding:5px 0; }
+.cost-result strong { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.cost-result p { margin-top:10px; color:var(--muted); font-size:.8rem; }
+.cost-clear { margin-top:8px; padding-inline:0; color:var(--rust); }
+@media (max-width:360px) { .cost-options { grid-template-columns:1fr; } }
+
 @media (max-width: 560px) {
   #themeToggle { width: 40px; position: relative; }
   #themeToggle::before { margin: 0; font-size: 1rem; }

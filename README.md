@@ -8,6 +8,9 @@ Kalkulator rasio kopi dan katalog resep yang berjalan sebagai situs statis. Brew
 - Stopwatch dan hitung mundur dengan suara opsional, serta Screen Wake Lock pada browser yang mendukungnya.
 - Resep pribadi disimpan di browser melalui `localStorage`; data tidak disinkronkan antarperangkat dan dapat hilang ketika data browser dibersihkan.
 - Tautan berbagi membawa data resep dalam takaran asli; skala yang dipilih tidak ikut dibagikan. Tombol kontribusi menyiapkan GitHub Issue untuk dikurasi sebelum resep ditambahkan ke katalog.
+- Perkiraan biaya resep dan harga jual: isi harga serta berat kemasan tiap bahan, jumlah gelas, kemasan per gelas, biaya tambahan per resep, dan target margin opsional. Biaya mengikuti skala resep; hasil menunggu semua harga bahan diisi. Harga disimpan per resep di browser, tidak ikut tautan berbagi, dan dapat hilang saat data browser dibersihkan.
+
+Perhitungan biaya memakai gram, bukan konversi otomatis dari mililiter. Total mencakup bahan, kemasan, dan biaya tambahan yang dimasukkan; biaya lain tidak otomatis disertakan. Harga jual dihitung dari biaya per gelas dibagi `(1 - margin/100)`, sehingga bukan jaminan laba bersih. Hasil ditampilkan dibulatkan ke rupiah terdekat setelah perhitungan. Simpan resep yang diterima melalui tautan ke koleksi sebelum mengisi biaya agar input dapat dibuka kembali.
 
 Suara timer perlu interaksi pengguna dan mengikuti aturan browser. Saat tab berada di latar belakang atau layar terkunci, timer dan suara dapat tertunda.
 
