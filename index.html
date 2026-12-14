@@ -9,7 +9,64 @@
   <link rel="stylesheet" href="style.css" />
   <script src="app.js" defer></script>
 </head>
-<body>
+<body data-view="catalog">
+  <!-- Original two-colour illustrations for the recipe index and brew sheet. -->
+  <svg class="art-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0">
+    <defs>
+      <g id="bean" stroke="#193d32" stroke-width="2" fill="#c36a3b">
+        <ellipse rx="10" ry="6"/><path d="M-9 1 Q-3 -3 1 0 T9 -1" fill="none"/>
+      </g>
+      <symbol id="drip" viewBox="0 0 120 132">
+        <g stroke="#193d32" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="#ffefd0">
+          <path d="M76 73 Q121 63 101 94 L87 107 83 99 Q116 71 76 82Z" fill="#ce7044"/>
+          <path d="M31 63H78L94 114Q96 124 81 124H28Q13 124 16 113L35 73Z"/>
+          <path d="M27 94Q48 99 81 94L88 115Q90 119 81 119H28Q20 119 22 114Z" fill="#193d32"/>
+          <path d="M33 98L29 112M39 98L36 106" stroke="#ffefd0" stroke-width="2"/>
+          <path d="M33 72H78L81 81H32Z" fill="#d37040"/>
+          <path d="M20 14L43 55H67L93 14Z" fill="#d57642"/>
+          <path d="M89 20Q118 15 100 34L76 42 81 34Q105 27 86 26Z" fill="#d57642"/>
+          <path d="M31 24L46 48M44 24L51 48M58 24L57 48M73 24L63 48" fill="none" stroke-width="2"/>
+          <ellipse cx="56" cy="14" rx="37" ry="6"/>
+          <path d="M30 55H80V63H30Z" fill="#e9b85e"/>
+        </g>
+      </symbol>
+      <symbol id="cup" viewBox="0 0 120 132">
+        <g stroke="#193d32" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="#ffedc9">
+          <path d="M38 37C50 24 29 26 41 12M53 40C69 25 47 25 60 9M70 36C81 24 66 25 75 17" fill="none"/>
+          <ellipse cx="59" cy="108" rx="52" ry="9" fill="#e4b261"/>
+          <path d="M89 55Q119 49 109 74Q103 88 81 87L84 79Q114 66 90 63Z" fill="#d77745"/>
+          <path d="M14 52Q14 104 45 105H64Q92 104 92 52Z" fill="#d77745"/>
+          <ellipse cx="53" cy="52" rx="39" ry="8"/>
+          <ellipse cx="53" cy="54" rx="30" ry="4" fill="#193d32"/>
+          <path d="M24 68Q26 84 36 90M31 68L33 76" stroke="#ffedc9" fill="none"/>
+        </g>
+      </symbol>
+      <symbol id="iced" viewBox="0 0 120 132">
+        <g stroke="#193d32" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="#fff1d2">
+          <path d="M24 32H96L86 120Q58 127 34 120Z"/>
+          <path d="M31 55L89 55 81 114Q60 119 39 114Z" fill="#b65a33"/>
+          <path d="M38 78Q66 86 85 76L81 114Q60 119 39 114Z" fill="#193d32"/>
+          <ellipse cx="60" cy="32" rx="36" ry="5"/>
+          <path d="M68 51L81 10 101 7" fill="none" stroke-width="6"/>
+          <rect x="37" y="43" width="22" height="22" rx="4" transform="rotate(-15 48 54)" fill="#f6bc65"/>
+          <rect x="62" y="48" width="19" height="19" rx="4" transform="rotate(20 71 57)" fill="#ffedc9"/>
+          <path d="M44 87L46 106M51 88L52 95" stroke="#ffedc9"/>
+        </g>
+      </symbol>
+      <symbol id="cover" viewBox="0 0 380 188">
+        <circle cx="202" cy="85" r="81" fill="#f2c975"/>
+        <path d="M12 164H363M36 173H94M244 173H312" fill="none" stroke="#193d32" stroke-width="2.5" stroke-linecap="round"/>
+        <use href="#drip" width="160" height="176" x="120" y="-2"/>
+        <use href="#cup" width="122" height="134" x="232" y="45"/>
+        <use href="#iced" width="104" height="114" x="49" y="58"/>
+        <use href="#bean" transform="translate(47 155) rotate(-24)"/>
+        <use href="#bean" transform="translate(131 155) rotate(15)"/>
+        <use href="#bean" transform="translate(143 142) rotate(-50)"/>
+        <path d="M71 38h20m-10-10v20M292 34h16m-8-8v16M102 18h8m-4-4v8" stroke="#b4592f" fill="none" stroke-width="3" stroke-linecap="round"/>
+      </symbol>
+    </defs>
+  </svg>
+
   <a class="skip-link" href="#kalkulator">Langsung ke kalkulator</a>
   <header class="topbar">
     <div class="container topbar-inner">
@@ -32,6 +89,9 @@
         <button id="themeToggle" class="btn btn-ghost" type="button" title="Ganti tema">
           <span id="themeLabel">Mode gelap</span>
         </button>
+        <button id="openModalBtn" class="btn btn-primary" type="button" aria-haspopup="dialog" aria-label="Resep baru">
+          <span aria-hidden="true">+</span><span class="create-label">Resep baru</span>
+        </button>
       </div>
     </div>
   </header>
@@ -51,9 +111,18 @@
 
     <!-- Category Filter & Recipe Selector -->
     <section id="katalog" class="selector-panel" aria-labelledby="catalogTitle">
-      <div class="catalog-heading"><h1 id="catalogTitle" tabindex="-1">Daftar resep</h1><p id="recipeCount" class="catalog-count" role="status"></p></div>
-      <label class="catalog-search" for="recipeSearch">Cari resep</label>
-      <input id="recipeSearch" type="search" placeholder="Misal: V60" />
+      <div class="catalog-heading">
+        <div>
+          <h1 id="catalogTitle" tabindex="-1">Buku resep <em>kopi.</em></h1>
+          <p>Pilih resep, sesuaikan takaran, lalu mulai seduh.</p>
+        </div>
+        <svg class="cover-art" aria-hidden="true" viewBox="0 0 380 188"><use href="#cover"/></svg>
+      </div>
+      <div class="index-bar">
+        <label class="catalog-search" for="recipeSearch">
+          <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg>
+          <input id="recipeSearch" type="search" aria-label="Cari resep atau bahan" placeholder="Cari resep atau bahan…" />
+        </label>
       <div class="catalog-filters">
         <div class="filter-bar" role="group" aria-labelledby="categoryLabel">
           <span id="categoryLabel" class="filter-label">Kategori</span>
@@ -61,16 +130,21 @@
           <button class="chip" data-category="beans" type="button">Manual Brew</button>
           <button class="chip" data-category="instant" type="button">Kopi Instan</button>
           <button class="chip" data-category="experimental" type="button">Eksperimen</button>
-          <button class="chip" data-category="local" type="button">Resep Saya</button>
         </div>
+        <label class="local-filter"><input type="checkbox" id="localOnly" /> Resep saya saja</label>
+      </div>
+      </div>
+      <div class="index-label"><span>Daftar isi</span><span id="recipeCount" role="status"></span></div>
+      <div id="noResults" class="hidden">
+        <p>Tidak ada resep yang cocok.</p>
+        <button type="button" class="btn" id="clearFilters">Hapus filter dan pencarian</button>
       </div>
       <div id="recipeGrid" class="recipe-grid"></div>
     </section>
 
     <!-- Active Calculator Workspace -->
-    <section class="workspace-grid">
+    <section class="workspace-grid" id="kalkulator" aria-labelledby="activeTitle">
       <!-- Left: Ratio Calculator -->
-      <article class="panel calc-panel" id="kalkulator" aria-labelledby="activeTitle">
         <div class="panel-header">
           <div>
             <div class="meta-row">
@@ -78,7 +152,7 @@
               <span id="activeAuthor" class="meta-text">oleh @srmdn</span>
               <span id="activeTemp" class="meta-text">80°C</span>
             </div>
-            <h2 tabindex="-1" id="activeTitle" class="recipe-title">Memuat resep...</h2>
+            <h1 tabindex="-1" id="activeTitle" class="recipe-title">Memuat resep...</h1>
             <p id="activeDesc" class="recipe-desc"></p>
             <p id="recipeStatus" class="recipe-status"></p>
             <details class="recipe-provenance">
@@ -88,13 +162,16 @@
               <ul id="recipeReferences"></ul>
             </details>
           </div>
+          <svg class="detail-art" aria-hidden="true" viewBox="0 0 120 132"><use id="recipeArt" href="#cup"/></svg>
         </div>
 
+      <article class="panel calc-panel" aria-labelledby="amountsTitle">
+        <h2 class="section-heading" id="amountsTitle">Takaran bahan</h2>
         <!-- Scaling Controls -->
         <div class="scaler-box">
           <div class="scaler-input-group">
             <label for="coffeeDoseInput" class="input-label">
-              Takaran Kopi (gram)
+              Takaran kopi
             </label>
             <div class="dose-control">
               <input
@@ -112,7 +189,7 @@
           </div>
 
           <div class="multiplier-group">
-            <span class="input-label">Skala Cepat</span>
+            <span class="input-label">Skala cepat</span>
             <div class="multiplier-buttons" role="group" aria-label="Skala cepat">
               <button type="button" class="btn btn-outline btn-sm mult-btn" data-mult="0.5">0.5x</button>
               <button type="button" class="btn btn-outline btn-sm mult-btn active" data-mult="1">1x</button>
@@ -138,7 +215,7 @@
             <tbody id="ingredientsBody"></tbody>
             <tfoot>
               <tr>
-                <td colspan="2"><strong>Total Berat Bahan Masuk</strong></td>
+                <td><strong>Total bahan masuk</strong></td>
                 <td class="num-col"><strong id="totalYield">0 g</strong></td>
               </tr>
             </tfoot>
@@ -152,7 +229,7 @@
             <strong id="brewRatioDisplay" class="telemetry-val">1 : 0</strong>
           </div>
           <div class="telemetry-item">
-            <span class="telemetry-label">Proporsi Bahan Pemanis</span>
+            <span class="telemetry-label">Proporsi pemanis</span>
             <strong id="sweetnessDisplay" class="telemetry-val">0%</strong>
           </div>
         </div>
@@ -160,18 +237,6 @@
         <p class="rounding-note">Takaran dibulatkan hingga 3 desimal. Total dihitung sebelum pembulatan.</p>
         </div>
 
-        <!-- Share & Export Actions -->
-        <div class="action-footer">
-          <button id="shareUrlBtn" class="btn btn-outline" type="button">
-            Salin tautan resep
-          </button>
-          <button id="submitGithubBtn" class="btn btn-ghost" type="button">
-            Usulkan ke GitHub ↗
-          </button>
-          <button id="deleteLocalBtn" class="btn btn-danger hidden" type="button">
-            Hapus Resep Lokal
-          </button>
-        </div>
       </article>
 
       <!-- Right: Steps & Kitchen Companion -->
@@ -179,7 +244,7 @@
         <!-- Kitchen Timer & Wake Lock -->
         <section id="timer" class="panel timer-panel">
           <div class="timer-header">
-            <h3 class="section-heading">Timer seduh</h3>
+            <h2 class="section-heading">Timer seduh</h2>
             <button id="wakeLockBtn" class="btn btn-outline btn-sm" type="button" aria-pressed="false">
               Jaga layar
             </button>
@@ -209,14 +274,32 @@
 
         <!-- Brew Steps Checklist -->
         <section class="panel steps-panel">
-          <h3 class="section-heading">Langkah Seduh</h3>
+          <h2 class="section-heading">Langkah seduh</h2>
           <p id="stepsScaleNotice" class="meta-text">Angka dalam langkah mengikuti resep asli.</p>
           <div id="stepsScaledAmounts" class="steps-scaled hidden" aria-label="Takaran yang disesuaikan"></div>
           <ol id="stepsList" class="steps-list"></ol>
         </section>
       </aside>
+        <!-- Share & Export Actions -->
+        <div class="action-footer">
+          <button id="shareUrlBtn" class="btn btn-outline" type="button">
+            Salin tautan resep
+          </button>
+          <button id="submitGithubBtn" class="btn btn-ghost" type="button">
+            Usulkan ke GitHub ↗
+          </button>
+          <button id="deleteLocalBtn" class="btn btn-danger hidden" type="button">
+            Hapus Resep Lokal
+          </button>
+        </div>
     </section>
   </main>
+
+  <div id="quickTimer" class="hidden" role="group" aria-label="Timer seduh ringkas">
+    <a href="#timer" aria-label="Ke pengaturan timer">Timer seduh</a>
+    <span id="quickTime" role="timer"></span>
+    <button id="quickToggle" type="button" class="btn">Jeda</button>
+  </div>
 
   <footer class="footer">
     <div class="container footer-inner">
@@ -233,10 +316,6 @@
       </a>
     </div>
   </footer>
-
-  <button id="openModalBtn" class="btn btn-primary floating-create" type="button" aria-haspopup="dialog">
-    <span aria-hidden="true">+</span> Resep baru
-  </button>
 
   <!-- Experiment Builder Modal -->
   <dialog id="experimentModal" class="modal" aria-labelledby="builderTitle">

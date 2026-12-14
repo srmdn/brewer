@@ -155,15 +155,28 @@ function setPressed(button, pressed) {
   button.setAttribute("aria-pressed", String(pressed));
 }
 
+function clearRecipeFilters() {
+  state.activeCategory = "all";
+  document.getElementById("localOnly").checked = false;
+  document.getElementById("recipeSearch").value = "";
+}
+
+function recipeArtwork(recipe) {
+  if (recipe.id === "cold-brew-1-15" || recipe.ingredients.some((ingredient) => ingredient.role === "ice")) return "#iced";
+  return recipe.category === "beans" && String(recipe.id).startsWith("v60-") ? "#drip" : "#cup";
+}
+
 function renderRecipeGrid() {
   const grid = document.getElementById("recipeGrid");
   grid.innerHTML = "";
 
   const query = document.getElementById("recipeSearch").value.trim().toLocaleLowerCase("id");
+  const localOnly = document.getElementById("localOnly").checked;
   const filtered = state.recipes.filter((r) => {
-    if (!r.name.toLocaleLowerCase("id").includes(query)) return false;
+    if (localOnly && !r.isLocal) return false;
+    const fields = [r.name, ...r.ingredients.map((ingredient) => ingredient.name)];
+    if (!fields.some((field) => field.toLocaleLowerCase("id").includes(query))) return false;
     if (state.activeCategory === "all") return true;
-    if (state.activeCategory === "local") return Boolean(r.isLocal);
     return r.category === state.activeCategory;
   });
 
@@ -172,12 +185,9 @@ function renderRecipeGrid() {
     setPressed(chip, chip.dataset.category === state.activeCategory);
   });
 
-  if (filtered.length === 0) {
-    grid.innerHTML = `<p class="meta-text">Belum ada resep di kategori ini.</p>`;
-    return;
-  }
+  document.getElementById("noResults").classList.toggle("hidden", filtered.length !== 0);
 
-  filtered.forEach((recipe) => {
+  filtered.forEach((recipe, index) => {
     const coffeeItem = recipe.ingredients.find((i) => i.role === "coffee") || recipe.ingredients[0];
     const card = document.createElement("button");
     card.type = "button";
@@ -185,8 +195,10 @@ function renderRecipeGrid() {
     card.dataset.category = recipe.category;
     setPressed(card, state.activeRecipe?.id === recipe.id);
     card.innerHTML = `
-      <span class="recipe-card-title">${escapeHtml(recipe.name)}</span>
-      <span class="recipe-card-meta">${escapeHtml(CATEGORY_LABELS[recipe.category] || recipe.category)} <span aria-hidden="true">·</span> ${escapeHtml(coffeeItem.amount_g)} g kopi</span>
+      <span class="entry-number" aria-hidden="true">${String(index + 1).padStart(2, "0")}</span>
+      <svg class="entry-art" viewBox="0 0 120 132" aria-hidden="true"><use href="${recipeArtwork(recipe)}"/></svg>
+      <span class="entry-text"><span class="recipe-card-title">${escapeHtml(recipe.name)}</span>
+      <span class="recipe-card-meta">${escapeHtml(CATEGORY_LABELS[recipe.category] || recipe.category)} <span aria-hidden="true">·</span> ${formatGrams(coffeeItem.amount_g)} g kopi${recipe.temp_c != null ? ` · ${escapeHtml(recipe.temp_c)} °C` : ""}${recipe.isLocal ? " · Saya" : ""}</span></span>
     `;
     card.addEventListener("click", () => {
       selectRecipe(recipe);
@@ -201,11 +213,12 @@ function showRecipe() {
   document.body.dataset.view = "detail";
   const title = document.getElementById("activeTitle");
   title.focus({ preventScroll: true });
-  if (window.matchMedia("(max-width: 760px)").matches) document.getElementById("kalkulator").scrollIntoView({ block: "start" });
+  window.scrollTo(0, 0);
 }
 
 function selectRecipe(recipe) {
   state.activeRecipe = recipe;
+  document.getElementById("recipeArt").setAttribute("href", recipeArtwork(recipe));
   const coffeeItem = recipe.ingredients.find((i) => i.role === "coffee") || recipe.ingredients[0];
   state.baseCoffeeGrams = Number(coffeeItem.amount_g) || 1;
   state.currentCoffeeGrams = state.baseCoffeeGrams;
@@ -393,7 +406,7 @@ function escapeHtml(str) {
 function updateTimerDisplay() {
   const mins = Math.floor(state.timerSeconds / 60);
   const secs = state.timerSeconds % 60;
-  document.getElementById("timerDisplay").textContent =
+  document.getElementById("quickTime").textContent = document.getElementById("timerDisplay").textContent =
     `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
@@ -434,20 +447,25 @@ function tickTimer() {
   if (state.timerMode === "countdown" && state.timerSeconds === 0) {
     clearInterval(state.timerInterval);
     state.timerRunning = false;
-    document.getElementById("timerStartBtn").textContent = "Mulai";
+    setTimerAction("Mulai");
     document.getElementById("timerStatus").textContent = "Waktu selesai";
     if (document.getElementById("timerSound").checked) playTimerSound();
   }
 }
 
+function setTimerAction(label) {
+  document.getElementById("timerStartBtn").textContent = label;
+  document.getElementById("quickToggle").textContent = label;
+  document.body.classList.toggle("timer-active", label !== "Mulai");
+}
+
 function toggleTimer() {
-  const btn = document.getElementById("timerStartBtn");
   if (state.timerRunning) {
     tickTimer();
     if (!state.timerRunning) return;
     clearInterval(state.timerInterval);
     state.timerRunning = false;
-    btn.textContent = "Lanjut";
+    setTimerAction("Lanjut");
     return;
   }
   if (state.timerMode === "countdown" && state.timerSeconds <= 0) {
@@ -460,7 +478,8 @@ function toggleTimer() {
   const now = Date.now();
   state.timerDeadline = now + state.timerSeconds * 1000;
   state.timerStartedAt = now - state.timerSeconds * 1000;
-  btn.textContent = "Jeda";
+  setTimerAction("Jeda");
+  updateTimerDisplay();
   state.timerInterval = setInterval(tickTimer, 250);
 }
 
@@ -475,7 +494,7 @@ function resetTimer() {
   clearInterval(state.timerInterval);
   state.timerRunning = false;
   state.timerSeconds = state.timerMode === "countdown" ? (countdownDuration() || 0) : 0;
-  document.getElementById("timerStartBtn").textContent = "Mulai";
+  setTimerAction("Mulai");
   document.getElementById("timerStatus").textContent = "";
   updateTimerDisplay();
 }
@@ -598,7 +617,7 @@ function initModal() {
     saveLocalRecipes(existing);
 
     state.recipes.unshift(newRecipe);
-    state.activeCategory = "all";
+    clearRecipeFilters();
 
     selectRecipe(newRecipe);
     renderRecipeGrid();
@@ -657,6 +676,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.querySelector(".skip-link").addEventListener("click", () => { document.body.dataset.view = "detail"; });
   document.getElementById("recipeSearch").addEventListener("input", renderRecipeGrid);
+  document.getElementById("localOnly").addEventListener("change", renderRecipeGrid);
+  document.getElementById("clearFilters").addEventListener("click", () => {
+    clearRecipeFilters();
+    renderRecipeGrid();
+    document.getElementById("recipeSearch").focus();
+  });
   document.getElementById("backToCatalog").addEventListener("click", () => {
     document.body.dataset.view = "catalog";
     const selected = document.querySelector(".recipe-card.active") || document.getElementById("catalogTitle");
@@ -736,6 +761,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("submitGithubBtn").addEventListener("click", openGitHubSubmission);
 
+  document.querySelector("#quickTimer a").addEventListener("click", () => {
+    document.body.dataset.view = "detail";
+  });
+  document.getElementById("quickToggle").addEventListener("click", toggleTimer);
+  const timerObserver = new IntersectionObserver(([entry]) => {
+    document.getElementById("quickTimer").classList.toggle("hidden", entry.isIntersecting);
+  }, { rootMargin: "-72px 0px 0px 0px" });
+  timerObserver.observe(document.getElementById("timerStartBtn"));
   document.getElementById("timerStartBtn").addEventListener("click", toggleTimer);
   document.getElementById("timerResetBtn").addEventListener("click", resetTimer);
   document.getElementById("wakeLockBtn").addEventListener("click", toggleWakeLock);
